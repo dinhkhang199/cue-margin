@@ -1,0 +1,24 @@
+const assert = require("node:assert/strict");
+const {parse, review, serialize, format} = require("./cues.js");
+const source = "WEBVTT\n\nfirst\n00:00.000 --> 00:01.000\n" + "a".repeat(40) +
+  "\n\n00:03.000 --> 00:04.000\nA\u0301 and 👩‍🔬\n";
+const cues = parse("\uFEFF" + source.replaceAll("\n","\r\n"));
+assert.deepEqual(parse(serialize(cues)), cues);
+assert.equal(format(360000000), "100:00:00.000");
+assert.equal(review(cues, 16, 100)[0].proposed, 2500);
+assert.equal(review(cues, 10, 250)[0].proposed, 2750);
+assert.equal(review(cues, 10, 250)[1].length, 7);
+assert.equal(review(cues, 1, 0)[1].proposed, cues[1].end);
+for (const bad of [
+  source.replace("00:03.000", "00:00.999"), source.replace("00:01.000","00:00.000"),
+  source.replace("first","NOTE hello"), source.replace("00:01.000","00:01.000 align:start"),
+  source.replace("A\u0301","<b>A</b>"),source.replace("A\u0301","&amp;"), "WEBVTT\n"
+]) assert.throws(() => parse(bad));
+for (const target of [1,12,16,20,100]) {
+  for (let gap = 0; gap <= 3000; gap += 10) {
+    const r = review(cues,target,gap)[0];
+    assert.ok(r.proposed >= cues[0].end && r.proposed <= cues[1].start);
+    if (r.proposed > cues[0].end) assert.ok(r.proposed <= cues[1].start-gap && r.proposed <= r.desired);
+  }
+}
+console.log("WebVTT parsing, Unicode, boundary checks and 1,505 timing combinations passed.");
