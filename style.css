@@ -17,8 +17,8 @@ header { background: #153c33; color: white }
 .mark i { background:#d4e79e; height:3px }
 .mark i:nth-child(2){ width:70% }.mark i:nth-child(3){ width:86% }
 .how { font-size: 14px; text-decoration:underline; text-underline-offset:4px }
-.skip { position:fixed; z-index:5; top:4px; left:4px; background:white; padding:8px; transform:translateY(-160%) }
-.skip:focus { transform:none }
+.skip { position:fixed; z-index:5; top:4px; left:4px; background:white; padding:8px; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; padding:0 }
+.skip:focus { clip-path:none; width:auto; height:auto; overflow:visible; padding:8px }
 .headline { justify-content:space-between; gap:20px; padding: clamp(24px,3.5vw,44px) 0 25px }
 h1 { font: 500 clamp(37px,5vw,65px)/1.02 Georgia,serif; letter-spacing:-.04em }
 h1 span { color:#817f36 }
