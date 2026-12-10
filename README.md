@@ -2,7 +2,7 @@
 
 Cue Margin gives caption editors a way to hear a line, see when the words disappear, and decide whether to extend or shorten them. A teacher can try it with the included paper-folding exercise or attach a local teaching video. Files stay in the browser tab.
 
-[Open the caption timing studio](https://dinhkhang199.github.io/cue-margin/)
+[Open the caption timing studio](https://dinhkhang199.github.io/cue-margin/) · [Watch the 65-second demo with narration and English captions](https://dinhkhang199.github.io/cue-margin/demo.mp4)
 
 ## Try the difference
 
