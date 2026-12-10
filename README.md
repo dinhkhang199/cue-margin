@@ -1,37 +1,33 @@
 # Cue Margin
 
-A caption editor for teachers and video volunteers who want viewers to have time to read each subtitle. Open a plain WebVTT track, choose a reading pace and review individual timing changes. The editor checks how much room is left before the next subtitle.
+Cue Margin gives caption editors a way to hear a line, see when the words disappear, and decide whether to extend or shorten them. A teacher can try it with the included paper-folding exercise or attach a local teaching video. Files stay in the browser tab.
 
-[Try Cue Margin](https://dinhkhang199.github.io/cue-margin/)
+[Open the caption timing studio](https://dinhkhang199.github.io/cue-margin/)
 
-## Walkthrough
+## Try the difference
 
-1. Open the paper-folding example. The first instruction has 40 visible characters and stays on screen for 1.3 seconds, about 30.8 characters per second. Two cues exceed the selected target of 16.
+1. In the paper-fold example, cue 1 has 40 characters in 1.300 seconds. Choose **Extend 1.200 s**. The preview pauses at the original endpoint. Switch between **Original** and **Edited**. The original caption has disappeared, while the revised one is still on screen. Both preview modes use the same clock.
 
-   ![The example track with two cues above the selected pace](review.png)
+   ![Desktop editor showing the four original cues and local playback controls](review.png)
 
-2. Extend cue 1 by 1.200 seconds. It now stays on screen for 2.500 seconds, exactly 16 characters per second. Cue 3 can gain only 0.550 seconds while preserving the 100 ms gap. It stays flagged, so the editor can consider shorter wording or a different cut of the video.
+2. Cue 3 has only 0.550 seconds available before the next cue's reserved gap. Extending it leaves it above the reading target. Choose **Edit wording**, try “Press the crease.” and compare the text at the same time. Editors can undo timing and wording changes independently.
 
-   ![Adjusted track with one cue still above the target after using the available gap](adjusted.png)
+   ![Adjusted example with the third cue still above the selected reading target](adjusted.png)
 
-3. Choose a pace and gap that suit the material. All controls work from the keyboard. Download the reviewed track to check its timing against the video.
+3. Open a UTF-8 WebVTT or SubRip track and attach a local MP4 or WebM supported by your browser. Select a cue number to seek to its start, use **Above target only** to narrow the review, and export in the imported format.
 
-   ![The example on a narrow screen with a target of twelve characters per second](mobile.png)
+   ![Cue Margin on a 390-pixel viewport](mobile.png)
 
-## How timing is calculated
+## Timing and file support
 
-The app counts grapheme clusters, including spaces, after normalizing whitespace. The earliest end that meets the chosen target equals the start plus the required reading time, rounded up to the nearest millisecond. An extension must also leave space for the requested gap before the next cue. The editor preserves original start times and caption wording. An existing short gap can limit further changes.
+Reading pace uses Unicode grapheme clusters. Internal spaces count individually. A line break counts as one separator, and leading and trailing whitespace is excluded from the rate. The export preserves the actual caption text. A proposed end can extend up to the next cue's start less the selected minimum gap. The last cue retains its original end. Adjust the target to the audience and check synchronization with the actual speech.
 
-The final cue keeps its original end because a caption track alone does not establish media duration. The suggested paces are adjustable editing preferences. A score cannot establish comprehension, determine synchronization with speech, or replace testing with viewers.
+Plain single-track WebVTT and SRT support multiline captions and cue identifiers. Numbered SRT identifiers survive export. Positioning, markup, encoded entities, metadata blocks and overlapping cues are outside the supported input. A rejected import leaves the current review available. Export before closing the tab or replacing the track.
 
-## Format and privacy
+## Reproduce
 
-Supported input is a single, time-ordered UTF-8 WebVTT track with plain text, optional cue identifiers and multiline captions. Settings, markup, encoded entities, overlapping cues and metadata blocks produce an error. Invalid input leaves the active review intact. Files and pasted text are processed in memory. The app uses no accounts, storage, analytics, network API or external libraries.
-
-## Run and verify
-
-Open `index.html` in a current browser with `Intl.Segmenter`. Run `node check.cjs` for the parser, Unicode and timing checks. The interface was exercised in Chrome at desktop and mobile widths with an actual download and reimport.
+Open index.html in a current browser with Intl.Segmenter. No install, backend, analytics or account is required. Run `node check.cjs` for the parser and timing tests. The browser walkthrough was tested with Chrome, a real local MP4, a Vietnamese SRT, an actual downloaded file, invalid input, keyboard playback and viewport widths from 320 to 1280 CSS pixels.
 
 ## Credits
 
-Created for Hack4Service AccessHack. OpenAI Codex designed, implemented and tested this prototype and wrote its original synthetic captions at the account holder's request. The account holder commissioned the work. No participant user study has been conducted.
+The account holder commissioned the project and requested a developer evaluation and revision. OpenAI Codex designed the interface, implemented and tested the editor, and wrote the synthetic example captions. We have not conducted a participant usability study.

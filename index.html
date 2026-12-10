@@ -1,10 +1,42 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cue Margin • Caption timing</title><link rel="stylesheet" href="style.css"><script defer src="cues.js"></script><script defer src="app.js"></script></head>
-<body><header><a href="./" class="brand">Cue Margin</a><span>Caption timing editor</span></header>
-<main><h1>Give captions time to land.</h1><p class="intro">Find fast subtitles and give them more screen time in the silence before the next cue.</p>
-<section class="source"><div><h2>Caption source</h2><p>Plain WebVTT · Single track · Stays in this tab</p></div>
-<div class="buttons"><label class="upload">Open .vtt<input id="file" type="file" accept=".vtt,text/vtt"></label><button id="example">Load example</button></div>
-<details id="paste"><summary>Paste a WebVTT track</summary><label for="raw">WebVTT source</label><textarea id="raw" rows="6" spellcheck="false"></textarea><button id="load">Review pasted track</button></details></section>
-<section aria-labelledby="review-heading"><div class="toolbar"><div><h2 id="review-heading">Timing review</h2><p id="track"></p></div><div class="controls"><label for="pace">Target pace <select id="pace"><option value="12">12 chars/s</option><option selected value="16">16 chars/s</option><option value="20">20 chars/s</option></select></label><label for="gap">Keep a gap <select id="gap"><option value="0">0 ms</option><option selected value="100">100 ms</option><option value="250">250 ms</option></select></label></div></div>
-<p id="metrics"></p><div id="rows"></div><div class="action"><button id="save" class="primary">Download WebVTT</button><button id="reset">Undo timing edits</button></div><p class="help">Preview each extension against the audio before publishing. The final cue keeps its original end because the media duration is unknown.</p>
-</section><p id="status" role="status" aria-live="polite"></p></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143e35">
+  <title>Cue Margin · Caption timing studio</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="cues.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+  <a href="#rows" class="skip">Skip to caption review</a>
+  <header><div class="wrap top"><a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Cue Margin</a><a class="how" href="#guide">How to use</a></div></header>
+  <main class="wrap">
+    <div class="headline"><div><h1>Caption timing studio<span aria-hidden="true">.</span></h1><p>Give fast captions more reading time in the gap before the next line.</p></div>
+      <button id="save" class="primary"><span aria-hidden="true">↓</span> Export captions</button></div>
+    <section class="desk" aria-label="Caption preview and track controls">
+      <div class="monitor"><div class="screen" id="screen">
+        <div class="slate"><span id="visualTitle">Paper fold</span><span id="step"></span></div>
+        <div class="fold-stage" aria-hidden="true"><div class="sheet"><i></i><b></b></div></div>
+        <video id="video" playsinline preload="metadata" hidden></video>
+        <div class="subtitle" id="subtitle" dir="auto"></div>
+      </div><div class="transport"><div class="controls-line">
+        <button id="play" class="play" aria-label="Play preview"><span aria-hidden="true">▶</span></button>
+        <output id="clock" aria-live="off">0:00.000</output>
+        <div class="switch" role="group" aria-label="Preview timing"><button id="sourceMode" aria-pressed="false">Original</button><button id="editMode" aria-pressed="true">Edited</button></div>
+        </div><input id="seek" type="range" min="0" max="9500" value="0" step="1" aria-label="Preview playhead"></div>
+      </div>
+      <aside><h2>Track setup</h2><p id="track" class="trackname"></p>
+        <div class="fileactions"><label class="filebtn">Open captions<input id="file" type="file" accept=".vtt,.srt,text/vtt,application/x-subrip"></label>
+        <label class="filebtn">Attach video<input id="media" type="file" accept="video/*"></label></div>
+        <div class="local">Files stay in this tab.</div><div id="mediaInfo" hidden><span id="mediaName"></span> <button class="link" id="detach">Remove video</button></div>
+        <div class="rules"><label>Reading target<select id="pace"><option value="12">12 chars/sec</option><option selected value="16">16 chars/sec</option><option value="20">20 chars/sec</option></select></label>
+        <label>Minimum gap<select id="gap"><option value="0">0 ms</option><option selected value="100">100 ms</option><option value="250">250 ms</option></select></label></div>
+        <details id="paste"><summary>Paste caption text</summary><label for="raw">Plain WebVTT or SubRip</label><textarea id="raw" rows="4" spellcheck="false"></textarea><button id="load">Load text</button></details>
+        <button class="link" id="example">Restore paper-fold example</button>
+      </aside>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section aria-labelledby="review-heading"><div class="reviewbar"><div><h2 id="review-heading">Cue review</h2><p id="metrics"></p></div><div class="reviewactions"><label class="filter"><input type="checkbox" id="onlyFast"> Above target only</label><button id="reset">Undo timing edits</button><button id="resetWords" hidden>Undo wording edits</button></div></div>
+    <div id="rows" tabindex="-1"></div><nav id="pages" aria-label="Cue pages" hidden><button id="prev">Previous</button><span id="range"></span><button id="next">Next</button></nav></section>
+    <details id="guide"><summary>How to use Cue Margin</summary><ol><li>Open a plain WebVTT or SubRip file, or try the example. Attach a local video to check the captions against speech.</li><li>Preview a cue, then extend it into available silence. Compare Original and Edited on the same playhead.</li><li>Export in the source format. Use Edit wording to shorten lines that still exceed your chosen pace. The last cue keeps its original endpoint.</li></ol></details>
+  </main></body></html>

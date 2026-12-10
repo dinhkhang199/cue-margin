@@ -1,33 +1,37 @@
 const CueMargin = (() => {
-  const timestamp = "(?:\\d{2,}:)?[0-5]\\d:[0-5]\\d\\.\\d{3}";
-  const timing = new RegExp("^(" + timestamp + ")[ \\t]+-->[ \\t]+(" + timestamp + ")$");
+  const vttTime = "(?:\\d{2,}:)?[0-5]\\d:[0-5]\\d\\.\\d{3}";
+  const srtTime = "\\d{2,}:[0-5]\\d:[0-5]\\d,\\d{3}";
+  const timingLine = pattern => new RegExp("^(" + pattern + ")[ \\t]+-->[ \\t]+(" + pattern + ")$");
+  const timing = {vtt: timingLine(vttTime), srt: timingLine(srtTime)};
   const segmenter = new Intl.Segmenter(undefined, {granularity: "grapheme"});
 
   function milliseconds(text) {
-    const parts = text.split(/[:.]/).map(Number);
+    const parts = text.split(/[:.,]/).map(Number);
     const fraction = parts.pop();
     return parts.reduce((sum, part) => sum * 60 + part, 0) * 1000 + fraction;
   }
-
   function format(ms) {
     const pad = (n, digits) => String(n).padStart(digits, "0");
     return pad(Math.floor(ms / 3600000), 2) + ":" + pad(Math.floor(ms / 60000) % 60, 2) + ":" +
       pad(Math.floor(ms / 1000) % 60, 2) + "." + pad(ms % 1000, 3);
   }
-
-  function parse(input) {
-    const blocks = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trimEnd().split(/\n[ \t]*\n+/);
-    if (blocks.shift() !== "WEBVTT") throw Error("Start with WEBVTT followed by a blank line.");
+  function parseTrack(input) {
+    const blocks = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
+      .replace(/(?:\n[ \t]*)*\n$/, "").split(/\n[ \t]*\n+/);
+    const type = blocks[0] === "WEBVTT" ? "vtt" : "srt";
+    if (type === "vtt") blocks.shift();
+    else if (!/^\d+\n/.test(blocks[0])) throw Error("Use a WEBVTT header or numbered SubRip cues with comma timestamps.");
     if (!blocks.length) throw Error("Add at least one caption.");
     let previousEnd = 0;
-    return blocks.map((block, index) => {
+    const cues = blocks.map((block, index) => {
       const lines = block.split("\n");
       const first = lines.shift();
       const id = first.includes("-->") ? "" : first;
-      const match = timing.exec(id ? lines.shift() || "" : first);
-      const fail = (msg) => {throw Error("Block " + (index + 1) + ": " + msg);};
+      const fail = msg => {throw Error("Block " + (index + 1) + ": " + msg);};
+      if (type === "srt" && !/^\d+$/.test(id)) fail("add a numeric SubRip cue identifier.");
+      const match = timing[type].exec(id ? lines.shift() || "" : first);
       if (!match || (id && /^(NOTE(?:\s|$)|STYLE$|REGION$)/.test(id))) {
-        fail("use a plain cue with optional identifier and no positioning or metadata.");
+        fail("use plain cue timings without positioning or metadata.");
       }
       const start = milliseconds(match[1]), end = milliseconds(match[2]);
       if (![start, end].every(Number.isSafeInteger) || end <= start || start < previousEnd) {
@@ -40,26 +44,30 @@ const CueMargin = (() => {
       }
       return {id, start, end, text};
     });
+    return {format: type, cues};
   }
-
+  function parse(input) { return parseTrack(input).cues; }
   function review(cues, target, gap) {
     if (!Number.isFinite(target) || target <= 0 || !Number.isSafeInteger(gap) || gap < 0) {
       throw Error("Choose a positive reading pace and a nonnegative gap.");
     }
     return cues.map((cue, i) => {
-      const length = Array.from(segmenter.segment(cue.text.trim().replace(/\s+/gu, " "))).length;
+      const length = Array.from(segmenter.segment(cue.text.trim().replace(/\n/g, " "))).length;
       const desired = cue.start + Math.ceil(length * 1000 / target);
       const next = cues[i+1];
       const proposed = next ? Math.max(cue.end, Math.min(desired, next.start - gap)) : cue.end;
       return {length, rate: length * 1000 / (cue.end - cue.start), desired, proposed};
     });
   }
-
-  function serialize(cues) {
-    return "WEBVTT\n\n" + cues.map(c => (c.id ? c.id + "\n" : "") +
-      format(c.start) + " --> " + format(c.end) + "\n" + c.text).join("\n\n") + "\n";
+  function serialize(cues, type = "vtt") {
+    if (type !== "vtt" && type !== "srt") throw Error("Unknown caption format.");
+    const stamp = ms => type === "vtt" ? format(ms) : format(ms).replace(".", ",");
+    const body = cues.map((c,i) => {
+      const id = type === "srt" ? (/^\d+$/.test(c.id) ? c.id : String(i+1)) : c.id;
+      return (id ? id + "\n" : "") + stamp(c.start) + " --> " + stamp(c.end) + "\n" + c.text;
+    }).join("\n\n");
+    return (type === "vtt" ? "WEBVTT\n\n" : "") + body + "\n";
   }
-
-  return {parse, format, review, serialize};
+  return {parse, parseTrack, format, review, serialize};
 })();
 if (typeof module !== "undefined") module.exports = CueMargin;

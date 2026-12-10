@@ -22,3 +22,14 @@ for (const target of [1,12,16,20,100]) {
   }
 }
 console.log("WebVTT parsing, Unicode, boundary checks and 1,505 timing combinations passed.");
+const {parseTrack} = require("./cues.js");
+const srt = "12\r\n00:00:00,100 --> 00:00:01,500\r\nA\u00a0\u00a0B\r\nline  \r\n\r\n19\r\n00:00:02,000 --> 00:00:03,000\r\nC  \r\n";
+const subrip = parseTrack("\uFEFF" + srt);
+assert.equal(subrip.format, "srt");
+assert.equal(subrip.cues[1].text, "C  ");
+assert.equal(review(subrip.cues,16,100)[0].length, 9);
+assert.deepEqual(parseTrack(serialize(subrip.cues, "srt")),subrip);
+assert.deepEqual(parseTrack(serialize(parse(source))).format, "vtt");
+for (const invalid of [srt.replace("19\r\n","cue\r\n"),srt.replace(",100",".100"),srt.replace("C  "," \t "),srt.replace("00:00:02,000","00:00:01,499")]) assert.throws(()=>parseTrack(invalid));
+assert.throws(()=>serialize(cues,"txt"));
+console.log("SubRip, preserved whitespace, mixed-format and overlap regressions passed.");
