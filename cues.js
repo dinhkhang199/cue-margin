@@ -1,7 +1,7 @@
 const CueMargin = (() => {
   const vttTime = "(?:\\d{2,}:)?[0-5]\\d:[0-5]\\d\\.\\d{3}";
   const srtTime = "\\d{2,}:[0-5]\\d:[0-5]\\d,\\d{3}";
-  const timingLine = pattern => new RegExp("^(" + pattern + ")[ \\t]+-->[ \\t]+(" + pattern + ")$");
+  const timingLine = pattern => new RegExp("^(" + pattern + ")[ \\t]+-->[ \\t]+(" + pattern + ")[ \\t]*$");
   const timing = {vtt: timingLine(vttTime), srt: timingLine(srtTime)};
   const segmenter = new Intl.Segmenter(undefined, {granularity: "grapheme"});
 
@@ -18,7 +18,7 @@ const CueMargin = (() => {
   function parseTrack(input) {
     const blocks = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
       .replace(/(?:\n[ \t]*)*\n$/, "").split(/\n[ \t]*\n+/);
-    const type = blocks[0] === "WEBVTT" ? "vtt" : "srt";
+    const type = /^WEBVTT[ \t]*$/.test(blocks[0]) ? "vtt" : "srt";
     if (type === "vtt") blocks.shift();
     else if (!/^\d+\n/.test(blocks[0])) throw Error("Use a WEBVTT header or numbered SubRip cues with comma timestamps.");
     if (!blocks.length) throw Error("Add at least one caption.");

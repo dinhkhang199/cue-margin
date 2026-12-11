@@ -25,6 +25,11 @@ console.log("WebVTT parsing, Unicode, boundary checks and 1,505 timing combinati
 const {parseTrack} = require("./cues.js");
 const srt = "12\r\n00:00:00,100 --> 00:00:01,500\r\nA\u00a0\u00a0B\r\nline  \r\n\r\n19\r\n00:00:02,000 --> 00:00:03,000\r\nC  \r\n";
 const subrip = parseTrack("\uFEFF" + srt);
+for (const padding of [" ", "\t", " \t"]) {
+  assert.deepEqual(parseTrack(source.replace("WEBVTT", "WEBVTT" + padding)), parseTrack(source));
+  assert.deepEqual(parseTrack(source.replace("00:01.000", "00:01.000" + padding)), parseTrack(source));
+  assert.deepEqual(parseTrack(srt.replace("00:00:01,500", "00:00:01,500" + padding)), subrip);
+}
 assert.equal(subrip.format, "srt");
 assert.equal(subrip.cues[1].text, "C  ");
 assert.equal(review(subrip.cues,16,100)[0].length, 9);
