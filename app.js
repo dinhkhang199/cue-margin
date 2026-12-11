@@ -255,8 +255,14 @@ el("file").onchange=async event=>{
   const file=event.target.files[0];event.target.value="";
   if (!file) return;
   const request=++fileRequest;
-  try { const source=await file.text();if (request===fileRequest) loadTrack(source,file.name); }
-  catch { if (request===fileRequest) status("Could not read this file. Your current track is intact.",true); }
+  try {
+    const bytes = await file.arrayBuffer();
+    if (request !== fileRequest) return;
+    const source = new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+    loadTrack(source, file.name);
+  } catch {
+    if (request === fileRequest) status("Could not read this file as UTF-8. Your current track is intact.", true);
+  }
 };
 for (const id of ["pace","gap","onlyFast"]) el(id).onchange=()=>{page=0;render();};
 el("prev").onclick=()=>{page--;render();el("rows").focus();};
