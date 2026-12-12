@@ -121,7 +121,7 @@ function detach() {
   el("screen").classList.remove("has-video");
   go(position);
 }
-el("detach").onclick = () => { detach(); status("Video removed. Caption timing is unchanged."); };
+el("detach").onclick = () => { detach(); el("media").focus(); status("Video removed. Caption timing is unchanged."); };
 el("media").onchange = event => {
   const file = event.target.files[0];
   event.target.value = "";
