@@ -69,7 +69,9 @@ function setPlaying(value) {
   el("play").setAttribute("aria-label",value ? "Pause preview" : "Play preview");
   cancelAnimationFrame(frame);
 }
+let playbackRequest = 0;
 function stop() {
+  ++playbackRequest;
   setPlaying(false);
   if (videoUrl) video.pause();
 }
@@ -90,12 +92,20 @@ el("play").onclick = async () => {
   if (playing) { stop(); return; }
   if (position >= duration()) go(0);
   if (videoUrl && video.readyState < 1) { status("Wait for the video to load.",true); return; }
+  const request = ++playbackRequest;
+  setPlaying(true);
   if (videoUrl) {
     try { await video.play(); }
-    catch { status("This video could not play. Try a browser-supported MP4 or WebM.",true); return; }
+    catch {
+      if (request === playbackRequest) {
+        stop();
+        status("This video could not play. Try a browser-supported MP4 or WebM.",true);
+      }
+      return;
+    }
+    if (request !== playbackRequest) return;
   }
   anchor = performance.now() - position;
-  setPlaying(true);
   frame = requestAnimationFrame(tick);
 };
 seek.oninput = () => go(Number(seek.value));
