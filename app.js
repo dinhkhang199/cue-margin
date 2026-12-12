@@ -248,12 +248,13 @@ function render(focusId) {
         stop();selected=i;cue.end=r.proposed;previewMode(false);go(Math.min(old,cue.end-1));
         render("jump-"+i);status("Cue "+(i+1)+" extended. Switch between Original and Edited to compare at this time.");
       }; action.append(fix);
-    } else if (current[i].end !== original[i].end) {
+    } else if (fast && cue.end === original[i].end) action.append(node("p",i===current.length-1?"Last cue · review wording":"No spare time","sub"));
+    if (cue.end !== original[i].end) {
       const undo=node("button","Undo cue","link");
       undo.setAttribute("aria-label","Undo edit to cue "+(i+1));
       undo.onclick=()=>{cue.end=original[i].end;render("jump-"+i);paint();status("Cue "+(i+1)+" restored.");};
       action.append(undo);
-    } else if (fast) action.append(node("p",i===current.length-1?"Last cue · review wording":"No spare time","sub"));
+    }
     row.append(jump,body,reading,action);list.append(row);
   }
   if (!indices.length) list.append(node("p","No cues above the selected pace.","empty"));
