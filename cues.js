@@ -37,7 +37,7 @@ const CueMargin = (() => {
       const fail = msg => {throw Error("Block " + (index + 1) + ": " + msg);};
       if (type === "srt" && !/^\d+$/.test(id)) fail("add a numeric SubRip cue identifier.");
       const match = timing[type].exec(id ? lines.shift() || "" : first);
-      if (!match || (id && /^(NOTE(?:\s|$)|STYLE$|REGION$)/.test(id))) {
+      if (!match || (id && /^(NOTE(?:[ \t]|$)|STYLE$|REGION$)/.test(id))) {
         fail("use plain cue timings without positioning or metadata.");
       }
       const start = milliseconds(match[1]), end = milliseconds(match[2]);

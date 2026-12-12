@@ -57,3 +57,13 @@ for (const header of ["WEBVTT - English", "WEBVTT\tBản tiếng Việt  "]) {
 for (const header of ["WEBVTTbad", "WEBVTT has --> arrow", "WEBVTT note\nMetadata: x"]) {
   assert.throws(() => parse(source.replace("WEBVTT", header)));
 }
+
+for (const space of ["\u00a0", "\u2007", "\u202f", "\u3000"]) {
+  const identifier = "NOTE" + space + "intro";
+  const imported = parse(source.replace("first", identifier));
+  assert.equal(imported[0].id, identifier);
+  assert.equal(parse(serialize(imported))[0].id, identifier);
+}
+for (const reserved of ["NOTE", "NOTE comment", "NOTE\tcomment"]) {
+  assert.throws(() => parse(source.replace("first", reserved)));
+}
