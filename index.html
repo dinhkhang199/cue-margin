@@ -13,6 +13,11 @@
   <main class="wrap">
     <div class="headline"><div><h1>Caption timing studio<span aria-hidden="true">.</span></h1><p>Give fast captions more reading time in the gap before the next line.</p></div>
       <button id="save" class="primary"><span aria-hidden="true">↓</span> Export captions</button></div>
+    <div id="changes" hidden>
+      <span id="draft-message" role="status"></span>
+      <button type="button" id="find-paste" hidden>Review pasted text</button>
+      <button type="button" id="find-draft" hidden>Review first draft</button>
+    </div>
     <section class="desk" aria-label="Caption preview and track controls">
       <div class="monitor"><div class="screen" id="screen">
         <div class="slate"><span id="visualTitle">Paper fold</span><span id="step"></span></div>
@@ -31,12 +36,12 @@
         <div class="local">Files stay in this tab.</div><div id="mediaInfo" hidden><span id="mediaName"></span> <button class="link" id="detach">Remove video</button></div>
         <div class="rules"><label>Reading target<select id="pace"><option value="12">12 chars/sec</option><option selected value="16">16 chars/sec</option><option value="20">20 chars/sec</option></select></label>
         <label>Minimum gap<select id="gap"><option value="0">0 ms</option><option selected value="100">100 ms</option><option value="250">250 ms</option></select></label></div>
-        <details id="paste"><summary>Paste caption text</summary><label for="raw">Plain WebVTT or SubRip</label><textarea id="raw" rows="4" spellcheck="false"></textarea><button id="load">Load text</button></details>
+        <details id="paste"><summary>Paste caption text</summary><label for="raw">Plain WebVTT or SubRip</label><textarea id="raw" rows="4" spellcheck="false"></textarea><button id="load">Load text</button> <button id="return-source" class="link" hidden>Discard pasted changes</button></details>
         <button class="link" id="example">Restore paper-fold example</button>
       </aside>
     </section>
     <p id="status" role="status" aria-live="polite"></p>
     <section aria-labelledby="review-heading"><div class="reviewbar"><div><h2 id="review-heading">Cue review</h2><p id="metrics"></p></div><div class="reviewactions"><label class="filter"><input type="checkbox" id="onlyFast"> Above target only</label><button id="reset">Undo timing edits</button><button id="resetWords" hidden>Undo wording edits</button></div></div>
     <div id="rows" tabindex="-1"></div><nav id="pages" aria-label="Cue pages" hidden><button id="prev">Previous</button><span id="range"></span><button id="next">Next</button></nav></section>
-    <details id="guide"><summary>How to use Cue Margin</summary><ol><li>Open a plain WebVTT or SubRip file, or try the example. Attach a local video to check the captions against speech.</li><li>Preview a cue, then extend it into available silence. Compare Original and Edited on the same playhead.</li><li>Export in the source format. Use Edit wording to shorten lines that still exceed your chosen pace. The last cue keeps its original endpoint.</li></ol></details>
+    <details id="guide"><summary>How to use Cue Margin</summary><ol><li>Open a plain WebVTT or SubRip file, or try the example. Attach a local video to check the captions against speech.</li><li>Preview a cue, then extend it into available silence. Compare Original and Edited on the same playhead.</li><li>Use Load text to import pasted captions. Save each wording change, then export in the source format. Use Edit wording to shorten lines that still exceed your chosen pace. The last cue keeps its original endpoint.</li></ol></details>
   </main></body></html>

@@ -97,3 +97,11 @@ article.selected { background:#f0f3e7 }
 .wordform label { display:block; font-size:.83rem; font-weight:650 }
 .wordform textarea { min-height:55px; display:block }
 .wordform button { margin:0 6px 4px 0 }
+
+#changes {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px;
+  padding:12px 16px; margin-bottom:16px; border-left:4px solid #985816;
+  background:#fff1d8; color:#50340d; border-radius:4px;
+}
+#draft-message { flex:1 1 280px }
+#find-draft { white-space:normal; max-width:100% }

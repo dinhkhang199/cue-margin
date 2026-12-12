@@ -18,6 +18,14 @@ Cue Margin gives caption editors a way to hear a line, see when the words disapp
 
    ![Cue Margin on a 390-pixel viewport](mobile.png)
 
+## Keep edits while reviewing
+
+- **Review first draft** reopens the first unsaved cue, even if a filter or page change hid it. Use **Save wording** for each draft.
+- **Review pasted text** returns to the paste box. **Load text** imports its contents as a replacement track. To start over in the box without changing the active track, choose **Discard pasted changes**.
+- **Export captions** includes timing changes and saved wording. Check the downloaded file before closing the tab. Cancelling the download may require exporting again.
+
+The editor asks before replacing a track with pending changes. It also requests a browser warning when leaving the page. Mobile browsers sometimes close tabs without showing that warning. Files and drafts stay in the tab.
+
 ## Timing and file support
 
 Reading pace uses Unicode grapheme clusters. Internal spaces count individually. A line break counts as one separator, and leading and trailing whitespace is excluded from the rate. The export preserves the actual caption text. A proposed end can extend up to the next cue's start less the selected minimum gap. The last cue retains its original end. Adjust the target to the audience and check synchronization with the actual speech.
@@ -27,6 +35,8 @@ Plain single-track WebVTT and SRT support multiline captions and cue identifiers
 ## Reproduce
 
 Open index.html in a current browser with Intl.Segmenter. No install, backend, analytics or account is required. Run `node check.cjs` for the parser and timing tests. The browser walkthrough was tested with Chrome, a real local MP4, a Vietnamese SRT, an actual downloaded file, invalid input, keyboard playback and viewport widths from 320 to 1280 CSS pixels.
+
+To check draft recovery in a browser, install Python Playwright, run `python -m playwright install chromium`, then run `python test_drafts.py`. To use an installed Chrome instead, run `python test_drafts.py --chrome`. This test opens a local file offline and checks both formats at four widths.
 
 ## Credits
 

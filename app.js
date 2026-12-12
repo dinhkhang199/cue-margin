@@ -23,6 +23,23 @@ const pageSize = 8;
 let original = [], current = [], results = [], title = "", format = "vtt", header = "WEBVTT", demo = true;
 let editTextIndex = -1;
 let wordingDrafts = new WeakMap();
+let lastExport = null;
+let importedSource = "";
+const raw = el("raw");
+const changedPaste = () => raw.value !== importedSource;
+raw.oninput = refreshDraftNotice;
+el("find-paste").onclick = () => {
+  stop();
+  el("paste").open = true;
+  raw.focus();
+};
+el("return-source").onclick = () => {
+  if (!changedPaste() || !window.confirm("Discard pasted changes and restore the imported source text?")) return;
+  raw.value = importedSource;
+  refreshDraftNotice();
+  raw.focus();
+  status("Restored the source text in the paste box. The active track is unchanged.");
+};
 let page = 0, selected = 0, originalMode = false, playing = false;
 let position = 0, anchor = 0, frame = 0, videoUrl = "", fileRequest = 0;
 
@@ -39,6 +56,12 @@ function status(text, error = false) {
 function duration() {
   if (videoUrl && Number.isFinite(video.duration) && video.duration > 0) return Math.round(video.duration * 1000);
   return current.length ? current[current.length - 1].end : 0;
+}
+function trackStatus(message) {
+  if (duration() < current[current.length-1].end) {
+    message += " Some cue times exceed the attached video's duration.";
+  }
+  status(message);
 }
 function cueAt(cues, time) {
   let left = 0, right = cues.length;
@@ -137,7 +160,7 @@ el("media").onchange = event => {
       detach(); status("The video has no usable duration. Choose another file.",true); return;
     }
     video.hidden = false; el("screen").classList.add("has-video"); go(0);
-    status(duration() < current[current.length-1].end ? "Video attached. Some cue times exceed its duration." : "Video attached for local preview.");
+    trackStatus("Video attached for local preview.");
   };
   video.onerror = () => {
     if (videoUrl === url) { detach(); status("This video format could not be opened. Your captions are intact.",true); }
@@ -152,16 +175,78 @@ function previewMode(value) {
 }
 el("sourceMode").onclick = () => previewMode(true);
 el("editMode").onclick = () => previewMode(false);
-function loadTrack(text,name,isDemo = false) {
+function pendingWording() {
+  let count = 0, first = 0;
+  current.forEach((cue,i)=>{
+    if (wordingDrafts.has(cue) && wordingDrafts.get(cue) !== cue.text) {
+      if (!count) first = i+1;
+      count++;
+    }
+  });
+  if (!count) return "";
+  return count === 1 ? "Cue "+first+" has unsaved wording." :
+    "There are unsaved changes to "+count+" cues, starting with Cue "+first+".";
+}
+function hasUnexportedEdits() {
+  const matches = track => current.every((cue,i) =>
+    cue.end === track[i].end && cue.text === track[i].text);
+  return !matches(original) && !(lastExport && matches(lastExport));
+}
+function warnOnExit(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+function refreshDraftNotice() {
+  const pending = pendingWording();
+  const edited = hasUnexportedEdits();
+  const note = el("changes");
+  const pasted = changedPaste();
+  el("find-paste").hidden = el("return-source").hidden = !pasted;
+  note.hidden = !(pending || edited || pasted);
+  el("draft-message").textContent = [
+    pasted && "Pasted changes are outside the active track. Use Load text to import them.",
+    pending && pending + " Save wording before exporting.",
+    edited && "Export your edits before leaving."
+  ].filter(Boolean).join(" ");
+  el("find-draft").hidden = !pending;
+  if (note.hidden) window.removeEventListener("beforeunload", warnOnExit);
+  else window.addEventListener("beforeunload", warnOnExit);
+}
+el("find-draft").onclick = () => {
+  const i = current.findIndex(cue =>
+    wordingDrafts.has(cue) && wordingDrafts.get(cue) !== cue.text);
+  if (i === -1) return;
+  stop();
+  el("onlyFast").checked = false;
+  editTextIndex = selected = i;
+  page = Math.floor(i / pageSize);
+  go(current[i].start);
+  render("wording-input");
+};
+function discardWording(action, changingTrack = false, loadPaste = false) {
+  const pending = pendingWording();
+  const edited = changingTrack && hasUnexportedEdits();
+  const replacesPaste = changingTrack && !loadPaste && changedPaste();
+  if (!pending && !edited && !replacesPaste) return true;
+  const warnings = [pending, replacesPaste && "You have pasted changes waiting to be loaded.", edited ? "Caption changes have not been exported." : ""];
+  if (window.confirm(warnings.filter(Boolean).join(" ")+" "+action+" and discard these changes?")) return true;
+  status("Kept your current track and edits.");
+  return false;
+}
+function loadTrack(text,name,isDemo = false,loadPaste = false) {
   try {
     const parsed = CueMargin.parseTrack(text);
+    if (!discardWording("Load another track", true, loadPaste)) return;
     stop();
+    lastExport = null;
+    wordingDrafts = new WeakMap();
     original = parsed.cues;
     current = original.map(cue => ({...cue}));
     format = parsed.format; header = parsed.header; title = name; demo = isDemo;
     editTextIndex = -1;
     selected = page = position = 0;
-    el("raw").value = text;
+    raw.value = text;
+    importedSource = raw.value;
     el("onlyFast").checked = false;
     el("screen").classList.toggle("user-track",!demo);
     el("visualTitle").textContent = demo ? "Paper fold" : "Caption preview";
@@ -169,10 +254,11 @@ function loadTrack(text,name,isDemo = false) {
     previewMode(false);
     go(0);
     render();
-    status("Loaded " + name + ".");
+    trackStatus("Loaded " + name + ".");
   } catch (error) { status(error.message + " Your current track is intact.",true); }
 }
 function render(focusId) {
+  refreshDraftNotice();
   const target = Number(el("pace").value);
   results = CueMargin.review(current,target,Number(el("gap").value));
   const fastCount = results.filter(r => r.rate > target).length;
@@ -212,7 +298,12 @@ function render(focusId) {
       const label=node("label","Wording for cue "+(i+1));
       label.htmlFor="wording-input";
       const input=node("textarea","");input.id=label.htmlFor;input.value=wordingDrafts.get(cue) ?? cue.text;input.rows=2;input.dir="auto";
-      input.oninput=()=>wordingDrafts.set(cue,input.value);
+      input.oninput=()=>{
+        const wasDirty = wordingDrafts.has(cue);
+        if (input.value === cue.text) wordingDrafts.delete(cue);
+        else wordingDrafts.set(cue,input.value);
+        if (wasDirty !== wordingDrafts.has(cue)) refreshDraftNotice();
+      };
       const save=node("button","Save wording");save.type="submit";
       const cancel=node("button","Cancel");cancel.type="button";
       const msg=node("p","","sub");
@@ -263,7 +354,7 @@ function render(focusId) {
   el("prev").disabled=page===0;el("next").disabled=start+pageSize>=indices.length;
   if (focusId) (el(focusId) || list.querySelector("button") || el("onlyFast")).focus();
 }
-el("load").onclick=()=>{++fileRequest;loadTrack(el("raw").value,"Pasted track");};
+el("load").onclick=()=>{++fileRequest;loadTrack(raw.value,"Pasted track",false,true);};
 el("example").onclick=()=>{++fileRequest;loadTrack(example,"Paper fold",true);};
 el("file").onchange=async event=>{
   const file=event.target.files[0];event.target.value="";
@@ -285,6 +376,7 @@ el("reset").onclick=()=>{
   current.forEach((cue,i)=>{cue.end=original[i].end;});render();paint();status("Original timings restored.");el("save").focus();
 };
 el("resetWords").onclick=()=>{
+  if (!discardWording("Restore all original wording")) return;
   wordingDrafts=new WeakMap();
   current.forEach((cue,i)=>{cue.text=original[i].text;});editTextIndex=-1;
   render();paint();status("Original wording restored.");el("save").focus();
@@ -292,6 +384,13 @@ el("resetWords").onclick=()=>{
 el("save").onclick=()=>{
   const url=URL.createObjectURL(new Blob([CueMargin.serialize(current,format,header)],{type:format==="srt"?"application/x-subrip":"text/vtt;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="reviewed-captions."+format;a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);status("Exported "+a.download+".");
+  lastExport = current.map(({end,text})=>({end,text}));
+  refreshDraftNotice();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const pending = pendingWording();
+  let message = "Download requested for "+a.download+". Check the downloaded file.";
+  if (pending) message += " "+pending+" Use Save wording and export again to include those changes.";
+  if (changedPaste()) message += " Unloaded pasted changes are excluded.";
+  trackStatus(message);
 };
 loadTrack(example,"Paper fold",true);
