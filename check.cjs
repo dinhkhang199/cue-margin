@@ -67,3 +67,13 @@ for (const space of ["\u00a0", "\u2007", "\u202f", "\u3000"]) {
 for (const reserved of ["NOTE", "NOTE comment", "NOTE\tcomment"]) {
   assert.throws(() => parse(source.replace("first", reserved)));
 }
+
+for (const type of ["srt", "vtt"]) {
+  const track = text => serialize([{id: "1", start: 0, end: 2000, text}], type);
+  for (const text of ["x > 0", "Settings > Audio", "a >> 2"]) {
+    assert.equal(parse(track(text))[0].text, text);
+  }
+  for (const text of ["a --> b", "<b>hello</b>", "&gt;"]) {
+    assert.throws(() => parse(track(text)));
+  }
+}

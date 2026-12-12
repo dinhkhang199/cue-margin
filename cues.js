@@ -46,7 +46,7 @@ const CueMargin = (() => {
       }
       previousEnd = end;
       const text = lines.join("\n");
-      if (!readingText(text) || /[<>]|&(?:#\d+|#x[\da-f]+|[a-z]+);/i.test(text)) {
+      if (!readingText(text) || /<|-->|&(?:#\d+|#x[\da-f]+|[a-z]+);/i.test(text)) {
         fail("use plain caption text without tags or encoded entities.");
       }
       return {id, start, end, text};
