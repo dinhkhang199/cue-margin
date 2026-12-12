@@ -22,6 +22,7 @@ const seek = el("seek");
 const pageSize = 8;
 let original = [], current = [], results = [], title = "", format = "vtt", demo = true;
 let editTextIndex = -1;
+let wordingDrafts = new WeakMap();
 let page = 0, selected = 0, originalMode = false, playing = false;
 let position = 0, anchor = 0, frame = 0, videoUrl = "", fileRequest = 0;
 
@@ -200,12 +201,13 @@ function render(focusId) {
       const form=node("form","","wordform");
       const label=node("label","Wording for cue "+(i+1));
       label.htmlFor="wording-input";
-      const input=node("textarea","");input.id=label.htmlFor;input.value=cue.text;input.rows=2;input.dir="auto";
+      const input=node("textarea","");input.id=label.htmlFor;input.value=wordingDrafts.get(cue) ?? cue.text;input.rows=2;input.dir="auto";
+      input.oninput=()=>wordingDrafts.set(cue,input.value);
       const save=node("button","Save wording");save.type="submit";
       const cancel=node("button","Cancel");cancel.type="button";
       const msg=node("p","","sub");
       msg.setAttribute("role","alert");
-      cancel.onclick=()=>{editTextIndex=-1;render(change.id);};
+      cancel.onclick=()=>{wordingDrafts.delete(cue);editTextIndex=-1;render(change.id);};
       form.onsubmit=event=>{
         event.preventDefault();
         const candidate=input.value.replace(/\r\n?/g,"\n");
@@ -216,6 +218,7 @@ function render(focusId) {
           msg.textContent="Use nonempty plain text. Remove blank lines, tags or encoded entities.";
           input.focus();return;
         }
+        wordingDrafts.delete(cue);
         cue.text=candidate;selected=i;editTextIndex=-1;previewMode(false);go(cue.start);
         render(change.id);status("Saved wording for cue "+(i+1)+". Original keeps the imported wording.");
       };
@@ -271,6 +274,7 @@ el("reset").onclick=()=>{
   current.forEach((cue,i)=>{cue.end=original[i].end;});render();paint();status("Original timings restored.");el("save").focus();
 };
 el("resetWords").onclick=()=>{
+  wordingDrafts=new WeakMap();
   current.forEach((cue,i)=>{cue.text=original[i].text;});editTextIndex=-1;
   render();paint();status("Original wording restored.");el("save").focus();
 };
