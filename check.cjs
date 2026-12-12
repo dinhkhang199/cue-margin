@@ -35,6 +35,14 @@ for (const padding of [" ", "\t", " \t"]) {
 assert.equal(subrip.format, "srt");
 assert.equal(subrip.cues[1].text, "C  ");
 assert.equal(review(subrip.cues,16,100)[0].length, 9);
+const mixedDirection = "السعر \u20661234\u2069 يورو";
+for (const type of ["srt", "vtt"]) {
+  const cue = {id: "1", start: 0, end: 1000, text: mixedDirection};
+  const track = parseTrack(serialize([cue], type));
+  assert.deepEqual(track.cues, [cue]);
+  assert.equal(review(track.cues, 16, 100)[0].rate, 15);
+  assert.throws(() => parseTrack(serialize([{...cue, text: "\u200f \u200e"}], type)));
+}
 assert.deepEqual(parseTrack(serialize(subrip.cues, "srt")),subrip);
 assert.deepEqual(parseTrack(serialize(parse(source))).format, "vtt");
 for (const invalid of [srt.replace("19\r\n","cue\r\n"),srt.replace(",100",".100"),srt.replace("C  "," \t "),srt.replace("00:00:02,000","00:00:01,499")]) assert.throws(()=>parseTrack(invalid));

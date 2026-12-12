@@ -5,6 +5,11 @@ const CueMargin = (() => {
   const timing = {vtt: timingLine(vttTime), srt: timingLine(srtTime)};
   const segmenter = new Intl.Segmenter(undefined, {granularity: "grapheme"});
 
+  // Directional marks affect display order but add no readable characters.
+  function readingText(text) {
+    return text.replace(/\p{Bidi_Control}/gu, "").trim();
+  }
+
   function milliseconds(text) {
     const parts = text.split(/[:.,]/).map(Number);
     const fraction = parts.pop();
@@ -40,7 +45,7 @@ const CueMargin = (() => {
       }
       previousEnd = end;
       const text = lines.join("\n");
-      if (!text.trim() || /[<>]|&(?:#\d+|#x[\da-f]+|[a-z]+);/i.test(text)) {
+      if (!readingText(text) || /[<>]|&(?:#\d+|#x[\da-f]+|[a-z]+);/i.test(text)) {
         fail("use plain caption text without tags or encoded entities.");
       }
       return {id, start, end, text};
@@ -53,7 +58,7 @@ const CueMargin = (() => {
       throw Error("Choose a positive reading pace and a nonnegative gap.");
     }
     return cues.map((cue, i) => {
-      const length = Array.from(segmenter.segment(cue.text.trim().replace(/\n/g, " "))).length;
+      const length = Array.from(segmenter.segment(readingText(cue.text).replace(/\n/g, " "))).length;
       const desired = cue.start + Math.ceil(length * 1000 / target);
       const next = cues[i+1];
       const proposed = next ? Math.max(cue.end, Math.min(desired, next.start - gap)) : cue.end;
