@@ -16,8 +16,9 @@ const CueMargin = (() => {
       pad(Math.floor(ms / 1000) % 60, 2) + "." + pad(ms % 1000, 3);
   }
   function parseTrack(input) {
-    const blocks = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
-      .replace(/(?:\n[ \t]*)*\n$/, "").split(/\n[ \t]*\n+/);
+    const lines = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
+    while (lines.length && /^[ \t]*$/.test(lines[lines.length - 1])) lines.pop();
+    const blocks = lines.join("\n").split(/\n(?:[ \t]*\n)+/);
     const type = /^WEBVTT[ \t]*$/.test(blocks[0]) ? "vtt" : "srt";
     if (type === "vtt") blocks.shift();
     else if (!/^\d+\n/.test(blocks[0])) throw Error("Use a WEBVTT header or numbered SubRip cues with comma timestamps.");
