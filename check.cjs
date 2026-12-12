@@ -48,3 +48,12 @@ assert.deepEqual(parseTrack(serialize(parse(source))).format, "vtt");
 for (const invalid of [srt.replace("19\r\n","cue\r\n"),srt.replace(",100",".100"),srt.replace("C  "," \t "),srt.replace("00:00:02,000","00:00:01,499")]) assert.throws(()=>parseTrack(invalid));
 assert.throws(()=>serialize(cues,"txt"));
 console.log("SubRip, preserved whitespace, mixed-format and overlap regressions passed.");
+
+for (const header of ["WEBVTT - English", "WEBVTT\tBản tiếng Việt  "]) {
+  const track = parseTrack(source.replace("WEBVTT", header));
+  assert.equal(track.header, header);
+  assert.equal(serialize(track.cues, track.format, track.header).split("\n")[0], header);
+}
+for (const header of ["WEBVTTbad", "WEBVTT has --> arrow", "WEBVTT note\nMetadata: x"]) {
+  assert.throws(() => parse(source.replace("WEBVTT", header)));
+}

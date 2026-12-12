@@ -24,7 +24,8 @@ const CueMargin = (() => {
     const lines = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
     while (lines.length && /^[ \t]*$/.test(lines[lines.length - 1])) lines.pop();
     const blocks = lines.join("\n").split(/\n(?:[ \t]*\n)+/);
-    const type = /^WEBVTT[ \t]*$/.test(blocks[0]) ? "vtt" : "srt";
+    const firstBlock = blocks[0].replace(/^WEBVTT[ \t]+$/, "WEBVTT");
+    const type = /^WEBVTT(?:[ \t][^\r\n\0]*)?$/u.test(firstBlock) && !firstBlock.includes("-->") ? "vtt" : "srt";
     if (type === "vtt") blocks.shift();
     else if (!/^\d+\n/.test(blocks[0])) throw Error("Use a WEBVTT header or numbered SubRip cues with comma timestamps.");
     if (!blocks.length) throw Error("Add at least one caption.");
@@ -50,7 +51,7 @@ const CueMargin = (() => {
       }
       return {id, start, end, text};
     });
-    return {format: type, cues};
+    return {format: type, header: type === "vtt" ? firstBlock : "", cues};
   }
   function parse(input) { return parseTrack(input).cues; }
   function review(cues, target, gap) {
@@ -65,14 +66,14 @@ const CueMargin = (() => {
       return {length, rate: length * 1000 / (cue.end - cue.start), desired, proposed};
     });
   }
-  function serialize(cues, type = "vtt") {
+  function serialize(cues, type = "vtt", header = "WEBVTT") {
     if (type !== "vtt" && type !== "srt") throw Error("Unknown caption format.");
     const stamp = ms => type === "vtt" ? format(ms) : format(ms).replace(".", ",");
     const body = cues.map((c,i) => {
       const id = type === "srt" ? (/^\d+$/.test(c.id) ? c.id : String(i+1)) : c.id;
       return (id ? id + "\n" : "") + stamp(c.start) + " --> " + stamp(c.end) + "\n" + c.text;
     }).join("\n\n");
-    return (type === "vtt" ? "WEBVTT\n\n" : "") + body + "\n";
+    return (type === "vtt" ? header + "\n\n" : "") + body + "\n";
   }
   return {parse, parseTrack, format, review, serialize};
 })();

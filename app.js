@@ -20,7 +20,7 @@ const el = id => document.getElementById(id);
 const video = el("video");
 const seek = el("seek");
 const pageSize = 8;
-let original = [], current = [], results = [], title = "", format = "vtt", demo = true;
+let original = [], current = [], results = [], title = "", format = "vtt", header = "WEBVTT", demo = true;
 let editTextIndex = -1;
 let wordingDrafts = new WeakMap();
 let page = 0, selected = 0, originalMode = false, playing = false;
@@ -148,7 +148,7 @@ function loadTrack(text,name,isDemo = false) {
     stop();
     original = parsed.cues;
     current = original.map(cue => ({...cue}));
-    format = parsed.format; title = name; demo = isDemo;
+    format = parsed.format; header = parsed.header; title = name; demo = isDemo;
     editTextIndex = -1;
     selected = page = position = 0;
     el("raw").value = text;
@@ -279,7 +279,7 @@ el("resetWords").onclick=()=>{
   render();paint();status("Original wording restored.");el("save").focus();
 };
 el("save").onclick=()=>{
-  const url=URL.createObjectURL(new Blob([CueMargin.serialize(current,format)],{type:format==="srt"?"application/x-subrip":"text/vtt;charset=utf-8"}));
+  const url=URL.createObjectURL(new Blob([CueMargin.serialize(current,format,header)],{type:format==="srt"?"application/x-subrip":"text/vtt;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="reviewed-captions."+format;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);status("Exported "+a.download+".");
 };
